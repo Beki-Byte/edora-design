@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { BAG_LOOKS, POM_LOOKS, RIBBON_LOOKS, ROSE_LOOKS } from '../data/products';
 
 export type GiftLook = { rose: string; pom: string; ribbon: string; bag: string };
-
 const f = (list: { id: string; filter: string }[], id: string) => list.find((l) => l.id === id)?.filter ?? 'none';
 const src = (n: string) => `./layers/${n}.webp`;
 
@@ -17,12 +16,8 @@ function Layers({ look, state }: { look: GiftLook; state: 'in' | 'out' | 'still'
   );
 }
 
-/*
- * Gerçek ürün fotoğrafı (video karesi) üzerinde çalışan katmanlı önizleme.
- * Çanta sabit kalır; güller, çiçekler ve kurdele ayrı katmanlar olarak renklendirilir.
- * Seçim değişince eski çiçekler yukarı kalkıp dağılır, yenileri yerine oturur.
- */
-export function GiftLayers({ look, alt, loading = 'lazy' }: { look: GiftLook; alt: string; loading?: 'lazy' | 'eager' }) {
+/* Gerçek ürün karesi üzerinde katmanlı önizleme: eski çiçekler kalkıp dağılır, yenileri yerine oturur. */
+export function GiftLayers({ look, alt }: { look: GiftLook; alt: string }) {
   const [current, setCurrent] = useState(look);
   const [leaving, setLeaving] = useState<GiftLook | null>(null);
   const [gen, setGen] = useState(0);
@@ -37,12 +32,11 @@ export function GiftLayers({ look, alt, loading = 'lazy' }: { look: GiftLook; al
     timer.current = window.setTimeout(() => setLeaving(null), 1100);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [look]);
-
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   return (
     <div className="gift" role="img" aria-label={alt}>
-      <img className="gift__base" src={src('base')} alt="" loading={loading} draggable={false} />
+      <img className="gift__base" src={src('base')} alt="" loading="lazy" draggable={false} />
       <Layers key={`in-${gen}`} look={current} state={gen === 0 ? 'still' : 'in'} />
       {leaving && <Layers key={`out-${gen}`} look={leaving} state="out" />}
     </div>

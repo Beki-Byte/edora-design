@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, PRODUCTS, formatPrice } from '../data/products';
 import { useStore } from '../lib/store';
-import { flyToCart } from '../lib/scroll';
+import { flyToCart } from '../lib/ui';
 import { whatsappUrl } from '../lib/order';
 import { CloseButton, Dialog } from './Dialog';
 
@@ -12,6 +12,7 @@ export function ProductDialog() {
   const [text, setText] = useState('');
   const [qty, setQty] = useState(1);
   const imgRef = useRef<HTMLImageElement>(null);
+  const n = product ? PRODUCTS.indexOf(product) + 1 : 0;
 
   useEffect(() => {
     if (!product) return;
@@ -21,26 +22,26 @@ export function ProductDialog() {
   }, [product]);
 
   const close = () => setUi({ productId: null });
-
   const addToCart = () => {
     if (!product) return;
     add({ productId: product.id, name: product.name, image: `./img/${product.image}-sm.webp`, price: product.price, options: opts, text, textLabel: product.personalization.label, qty });
     flyToCart(imgRef.current);
     notify(`${product.name} sepete eklendi`);
-    setTimeout(close, 560);
+    setTimeout(close, 600);
   };
 
   return (
-    <Dialog open={!!product} onClose={close} className="dialog--product" label={product?.name ?? 'Ürün'}>
+    <Dialog open={!!product} onClose={close} className="dlg--product" label={product?.name ?? 'Ürün'}>
       {product && (
         <div className="pd">
           <CloseButton onClick={close} />
-          <div className="pd__media">
+          <figure className="pd__media">
             <img ref={imgRef} src={`./img/${product.image}.webp`} alt={product.alt} style={{ objectPosition: product.focus }} />
-          </div>
+            <figcaption>N° {String(n).padStart(2, '0')}</figcaption>
+          </figure>
           <div className="pd__body">
             <p className="eyebrow">{CATEGORIES.find((c) => c.id === product.category)?.label}</p>
-            <h2>{product.name}</h2>
+            <h2 className="pd__title">{product.name}</h2>
             <p className="pd__price">{formatPrice(product.price)}</p>
             <p className="pd__desc">{product.description}</p>
 
@@ -68,12 +69,12 @@ export function ProductDialog() {
                 <output aria-live="polite">{qty}</output>
                 <button type="button" onClick={() => setQty((q) => Math.min(20, q + 1))} aria-label="Adedi artır">+</button>
               </div>
-              <button type="button" className="btn btn--dark btn--grow" onClick={addToCart}>Sepete Ekle</button>
+              <button type="button" className="pill pill--dark pill--grow" onClick={addToCart}><span>Sepete ekle</span></button>
             </div>
-            <a className="link-arrow" href={whatsappUrl(`Merhaba, “${product.name}” tasarımı hakkında bilgi almak istiyorum.`)} target="_blank" rel="noopener noreferrer">
-              WhatsApp'tan soru sor
+            <a className="u-link" href={whatsappUrl(`Merhaba, “${product.name}” tasarımı hakkında bilgi almak istiyorum.`)} target="_blank" rel="noopener noreferrer">
+              WhatsApp'tan soru sorun ↗
             </a>
-            <p className="fineprint">Ürünler yapay çiçeklerle elde hazırlanır. Fiyat ve teslimat bilgisi sipariş talebinizin ardından WhatsApp üzerinden iletilir.</p>
+            <p className="fine">Fiyat ve teslimat bilgisi sipariş talebinizin ardından WhatsApp üzerinden iletilir.</p>
           </div>
         </div>
       )}

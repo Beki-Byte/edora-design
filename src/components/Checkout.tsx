@@ -11,26 +11,15 @@ type Phase = 'form' | 'sent' | 'blocked';
 export function Checkout() {
   const { ui, setUi, items, clear } = useStore();
   const [form, setForm] = useState<OrderForm>(() => {
-    try {
-      return { ...EMPTY_FORM, ...JSON.parse(sessionStorage.getItem(FORM_KEY) || '{}') };
-    } catch {
-      return EMPTY_FORM;
-    }
+    try { return { ...EMPTY_FORM, ...JSON.parse(sessionStorage.getItem(FORM_KEY) || '{}') }; } catch { return EMPTY_FORM; }
   });
   const [errors, setErrors] = useState<Partial<Record<keyof OrderForm, string>>>({});
   const [phase, setPhase] = useState<Phase>('form');
   const [copied, setCopied] = useState<'ok' | 'fail' | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(FORM_KEY, JSON.stringify(form));
-    } catch { /* yoksay */ }
-  }, [form]);
-
-  useEffect(() => {
-    if (ui.checkout) (setPhase('form'), setCopied(null));
-  }, [ui.checkout]);
+  useEffect(() => { try { sessionStorage.setItem(FORM_KEY, JSON.stringify(form)); } catch { /* yoksay */ } }, [form]);
+  useEffect(() => { if (ui.checkout) (setPhase('form'), setCopied(null)); }, [ui.checkout]);
 
   const message = useMemo(() => buildOrderMessage(items, form), [items, form]);
   const url = whatsappUrl(message);
@@ -38,9 +27,7 @@ export function Checkout() {
   const close = () => setUi({ checkout: false });
 
   const bind = (k: keyof OrderForm) => ({
-    id: `f-${k}`,
-    name: k,
-    value: form[k],
+    id: `f-${k}`, name: k, value: form[k],
     'aria-invalid': !!errors[k],
     'aria-describedby': errors[k] ? `e-${k}` : undefined,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -55,37 +42,26 @@ export function Checkout() {
     const er = validate(form);
     setErrors(er);
     const firstBad = Object.keys(er)[0];
-    if (firstBad) {
-      formRef.current?.querySelector<HTMLElement>(`#f-${firstBad}`)?.focus();
-      return;
-    }
-    // Talep WhatsApp'a aktarılır. Sunucuya kayıt yapılmadığı için "siparişiniz alındı" denmez.
-    // 'noopener' özelliği her zaman null döndürdüğü için pencere açıldıktan sonra opener sıfırlanır
+    if (firstBad) return formRef.current?.querySelector<HTMLElement>(`#f-${firstBad}`)?.focus();
+    // Talep WhatsApp'a aktarılır; sunucuya kayıt yapılmadığı için "sipariş alındı" denmez.
     const win = window.open(url, '_blank');
     if (win) win.opener = null;
     setPhase(win ? 'sent' : 'blocked');
   };
-
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(message);
-      setCopied('ok');
-    } catch {
-      setCopied('fail');
-    }
+    try { await navigator.clipboard.writeText(message); setCopied('ok'); } catch { setCopied('fail'); }
   };
 
   return (
-    <Dialog open={ui.checkout} onClose={close} className="dialog--checkout" label="Sipariş talebi">
+    <Dialog open={ui.checkout} onClose={close} className="dlg--checkout" label="Sipariş talebi">
       <div className="co">
         <CloseButton onClick={close} />
-
         {phase === 'form' && (
           <>
             <header className="co__head">
               <p className="eyebrow">Sipariş talebi</p>
-              <h2>Bilgilerinizi <em>tamamlayın</em></h2>
-              <p>Formu gönderdiğinizde sipariş özetiniz WhatsApp'ta hazır bir mesaj olarak açılır. Mesajı gönderdiğinizde talebiniz bize ulaşır; bu adımda ödeme alınmaz.</p>
+              <h2 className="co__title">Son <em>birkaç</em> bilgi.</h2>
+              <p>Gönderdiğinizde özetiniz WhatsApp'ta hazır bir mesaj olarak açılır. Mesajı gönderdiğinizde talebiniz bize ulaşır; bu adımda ödeme alınmaz.</p>
             </header>
             <div className="co__grid">
               <form ref={formRef} className="co__form" onSubmit={submit} noValidate>
@@ -99,14 +75,11 @@ export function Checkout() {
                 <label className="field field--full"><span>Kişisel Mesaj <small>(hediye kartı için)</small></span><textarea rows={2} maxLength={300} {...bind('message')} /></label>
                 <label className="field field--full"><span>Sipariş Notları</span><textarea rows={2} maxLength={400} {...bind('notes')} /></label>
                 {Object.values(errors).some(Boolean) && <p className="co__error" role="alert">Lütfen işaretli alanları kontrol edin.</p>}
-                <button type="submit" className="btn btn--dark btn--block field--full" disabled={items.length === 0}>
-                  <WaIcon /> Talebi WhatsApp ile Gönder
-                </button>
-                <p className="fineprint field--full">Bilgileriniz yalnızca bu cihazda tutulur ve siz gönderene kadar hiçbir yere iletilmez. Ayrıntılar için <button type="button" className="inline-link" onClick={() => setUi({ legal: 'gizlilik' })}>Gizlilik</button> bölümüne bakabilirsiniz.</p>
+                <button type="submit" className="pill pill--dark pill--block field--full" disabled={items.length === 0}><span>Talebi WhatsApp ile gönder</span></button>
+                <p className="fine field--full">Bilgileriniz yalnızca bu cihazda tutulur ve siz gönderene kadar hiçbir yere iletilmez. <button type="button" className="u-link" onClick={() => setUi({ legal: 'gizlilik' })}>Gizlilik</button></p>
               </form>
-
               <aside className="co__summary" aria-label="Sipariş özeti">
-                <h3>Sipariş özeti</h3>
+                <h3>Özet</h3>
                 {items.length === 0 && <p>Sepetinizde ürün yok.</p>}
                 <ul>
                   {items.map((it) => (
@@ -119,7 +92,7 @@ export function Checkout() {
                     </li>
                   ))}
                 </ul>
-                <button type="button" className="text-btn" onClick={() => setUi({ checkout: false, cart: true })}>Sepeti düzenle</button>
+                <button type="button" className="u-link" onClick={() => setUi({ checkout: false, cart: true })}>Sepeti düzenle</button>
               </aside>
             </div>
           </>
@@ -130,41 +103,32 @@ export function Checkout() {
             <p className="eyebrow">{phase === 'sent' ? 'Son bir adım' : 'WhatsApp açılamadı'}</p>
             {phase === 'sent' ? (
               <>
-                <h2>WhatsApp'ta mesajı <em>gönderin</em></h2>
-                <p>Sipariş özetiniz yeni sekmede hazır bir WhatsApp mesajı olarak açıldı. <strong>Talebiniz, mesajı gönderdiğinizde bize ulaşır</strong>; fiyat ve teslimat bilgisini aynı sohbetten iletiriz.</p>
+                <h2 className="co__title">Mesajı <em>gönderin.</em></h2>
+                <p>Özetiniz yeni sekmede hazır bir WhatsApp mesajı olarak açıldı. <strong>Talebiniz, mesajı gönderdiğinizde bize ulaşır</strong>; fiyat ve teslimatı aynı sohbetten iletiriz.</p>
               </>
             ) : (
               <>
-                <h2>Pencere <em>engellendi</em></h2>
-                <p>Tarayıcınız yeni sekmenin açılmasına izin vermedi; talebiniz henüz iletilmedi. Aşağıdaki bağlantıyla WhatsApp'ı açabilir ya da mesajı kopyalayıp {BUSINESS.phoneDisplay} numarasına gönderebilirsiniz.</p>
+                <h2 className="co__title">Pencere <em>engellendi.</em></h2>
+                <p>Tarayıcınız yeni sekmeye izin vermedi; talebiniz henüz iletilmedi. Aşağıdaki bağlantıyla WhatsApp'ı açabilir ya da mesajı kopyalayıp {BUSINESS.phoneDisplay} numarasına gönderebilirsiniz.</p>
               </>
             )}
             <div className="co__done-actions">
-              <a className="btn btn--dark" href={url} target="_blank" rel="noopener noreferrer"><WaIcon /> {phase === 'sent' ? 'WhatsApp\'ı yeniden aç' : 'WhatsApp\'ı aç'}</a>
-              <button type="button" className="btn btn--ghost" onClick={copy}>Mesajı kopyala</button>
+              <a className="pill pill--dark" href={url} target="_blank" rel="noopener noreferrer"><span>{phase === 'sent' ? "WhatsApp'ı yeniden aç" : "WhatsApp'ı aç"}</span></a>
+              <button type="button" className="pill pill--ghost" onClick={copy}><span>Mesajı kopyala</span></button>
             </div>
-            {copied === 'ok' && <p className="co__note" role="status">Mesaj kopyalandı. WhatsApp'ta {BUSINESS.phoneDisplay} numarasına yapıştırabilirsiniz.</p>}
+            {copied === 'ok' && <p className="co__note" role="status">Kopyalandı. WhatsApp'ta {BUSINESS.phoneDisplay} numarasına yapıştırabilirsiniz.</p>}
             {copied === 'fail' && <p className="co__error" role="alert">Kopyalanamadı. Lütfen aşağıdaki metni elle seçip kopyalayın.</p>}
             <details className="co__msg" open={copied === 'fail'}>
               <summary>Gönderilecek mesajı göster</summary>
               <pre>{message}</pre>
             </details>
             <div className="co__after">
-              <button type="button" className="text-btn" onClick={() => setPhase('form')}>Bilgileri düzenle</button>
-              <button type="button" className="text-btn" onClick={() => (clear(), close())}>Mesajı gönderdim, sepeti boşalt</button>
+              <button type="button" className="u-link" onClick={() => setPhase('form')}>Bilgileri düzenle</button>
+              <button type="button" className="u-link" onClick={() => (clear(), close())}>Mesajı gönderdim, sepeti boşalt</button>
             </div>
           </div>
         )}
       </div>
     </Dialog>
-  );
-}
-
-function WaIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
-      <path d="M12 3.2a8.8 8.8 0 00-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1012 3.2z" />
-      <path d="M9 8.3c-.4.9-.3 2.1.7 3.5 1.1 1.5 2.4 2.5 3.9 3 .9.3 1.7-.2 2.1-1" strokeLinecap="round" />
-    </svg>
   );
 }
